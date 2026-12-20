@@ -1,0 +1,80 @@
+/* Windows 11 / Windows 10 Caption Buttons */
+.wc {
+  display: flex;
+  align-items: stretch;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  -webkit-app-region: no-drag;
+}
+
+.wc-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 100%;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  color: var(--nectar-text, rgba(255, 255, 255, 0.85));
+  cursor: pointer;
+  -webkit-app-region: no-drag;
+  transition: background-color 0.1s ease, color 0.1s ease;
+}
+
+.wc-btn svg {
+  display: block;
+  pointer-events: none;
+}
+
+.wc-btn:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.wc-btn:active {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.wc-btn.close:hover {
+  background: #e81123 !important;
+  color: #ffffff !important;
+}
+
+.wc-btn.close:active {
+  background: #c42b1c !important;
+  color: #ffffff !important;
+}
+
+/* Light mode support */
+.light-mode .wc-btn {
+  color: var(--nectar-text, rgba(0, 0, 0, 0.85));
+}
+
+.light-mode .wc-btn:hover {
+  background: rgba(0, 0, 0, 0.06);
+}
+
+.light-mode .wc-btn:active {
+  background: rgba(0, 0, 0, 0.1);
+}
+
+.light-mode .wc-btn.close:hover {
+  background: #e81123 !important;
+  color: #ffffff !important;
+}
+
+.light-mode .wc-btn.close:active {
+  background: #c42b1c !important;
+  color: #ffffff !important;
+}
+
+.wc.blurred .wc-btn {
+  opacity: 0.6;
+}
+
+.wc.blurred .wc-btn:hover {
+  opacity: 1;
+}

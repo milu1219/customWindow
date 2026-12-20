@@ -1,0 +1,650 @@
+import { AgentSounds } from "./AgentSounds";
+import { NotchEdgeDelay } from "./NotchEdgeDelay";
+import { NetWidgetMode } from "./NetWidgetMode";
+import { NotchHotkey } from "./NotchHotkey";
+import {
+  PanelTop,
+  Calendar,
+  Music,
+  Pin,
+  Sparkle,
+  Activity,
+  Bot,
+  CalendarDays,
+  Inbox,
+  History,
+  ListOrdered,
+  SlidersHorizontal,
+  Minimize2,
+  LayoutList,
+  Palette,
+  Sparkles,
+  Circle,
+  CloudSun,
+  X,
+  Monitor,
+  MonitorCheck,
+  CloudCog,
+  ChevronRight,
+  Hourglass,
+  Timer,
+  BellRing,
+  Globe,
+  Volume2,
+  LayoutGrid,
+  Gauge,
+  Layers,
+  Play,
+  Type,
+} from "lucide-react";
+import { DEFAULT_TAB_ORDER, type CcLayout, type PanelId, type TopTabId } from "../panelOrder";
+import { ControlCenterConfig } from "../components/ControlCenterConfig";
+import { OrderList } from "./OrderList";
+import type { ComponentType } from "react";
+
+const PANEL_ICONS: Record<string, ComponentType<{ size?: number; strokeWidth?: number }>> = {
+  Dashboard: LayoutGrid,
+  Media: Music,
+  Performance: Gauge,
+  Workspaces: Layers,
+  "command-center": SlidersHorizontal,
+  status: Activity,
+  music: Music,
+  calendar: CalendarDays,
+  shelf: Inbox,
+};
+import { SettingRow } from "./SettingRow";
+import { SettingSection } from "./SettingSection";
+import { Dropdown } from "./Dropdown";
+import { useCaldav } from "../hooks/useCaldav";
+import { StatusWidgetConfig } from "../components/StatusWidgetConfig";
+import { DualClockPicker } from "../components/DualClockPicker";
+import { zoneOffsetLabel } from "../dualClock";
+import type { WidgetConfig, MonitorInfo, MonitorMode } from "./types";
+import { usePerMonitor } from "./usePerMonitor";
+import { useT } from "../i18n";
+
+interface NotchTabProps {
+  statusBarHideTaskbar: boolean;
+  toggleStatusBarHideTaskbar: () => void;
+  helloEnabled: boolean;
+  toggleHelloEnabled: () => void;
+  customDeviceName: string;
+  defaultDeviceName: string;
+  handleCustomDeviceNameChange: (val: string) => void;
+  previewHello: () => void;
+  notchMode: string;
+  setNotchModeValue: (mode: string) => void;
+  monitors: MonitorInfo[];
+  notchMonitorMode: MonitorMode;
+  setNotchMonitorModeValue: (mode: MonitorMode) => void;
+  notchMonitorId: string;
+  setNotchMonitorIdValue: (id: string) => void;
+  notchModeByMonitor: Record<string, string>;
+  setNotchModeForMonitor: (monitorId: string, mode: string | null) => void;
+  replaceNotchModes: (next: Record<string, string>) => void;
+  calendarEnabled: boolean;
+  toggleCalendar: () => void;
+  timerEnabled: boolean;
+  toggleTimerEnabled: () => void;
+  timerSoundEnabled: boolean;
+  toggleTimerSound: () => void;
+  notchTimerProgress: boolean;
+  toggleNotchTimerProgress: () => void;
+  stopwatchEnabled: boolean;
+  toggleStopwatchEnabled: () => void;
+  legacyMode: boolean;
+  dualClockEnabled: boolean;
+  toggleDualClock: () => void;
+  dualClockZone: string;
+  dualClockLabel: string;
+  selectDualClockZone: (option: { label: string; zone: string }) => void;
+  musicModeEnabled: boolean;
+  toggleMusicMode: () => void;
+  musicCompactNotch: boolean;
+  toggleMusicCompactNotch: () => void;
+  mediaLayout: "classic" | "compact";
+  toggleMediaLayout: (layout: "classic" | "compact") => void;
+  mediaAmbienceEnabled: boolean;
+  toggleAmbience: () => void;
+  mediaCompactGlowEnabled: boolean;
+  toggleCompactGlow: () => void;
+  artworkThemeEnabled: boolean;
+  toggleArtworkTheme: () => void;
+  agentApi: boolean;
+  toggleAgentApi: () => void;
+  notchScrollVolume: boolean;
+  toggleNotchScrollVolume: () => void;
+  shelfPersist: boolean;
+  toggleShelfPersist: () => void;
+  rememberMode: boolean;
+  toggleRememberMode: () => void;
+  panelControlCenter: boolean;
+  togglePanelControlCenter: () => void;
+  panelShelf: boolean;
+  togglePanelShelf: () => void;
+  panelOrder: PanelId[] | null;
+  reorderPanels: (order: PanelId[]) => void;
+  resetPanelOrder: () => void;
+  topTabOrder: TopTabId[];
+  reorderTopTabs: (order: TopTabId[]) => void;
+  resetTopTabOrder: () => void;
+  ccLayout: CcLayout;
+  changeCcLayout: (layout: CcLayout) => void;
+  resetCcLayout: () => void;
+  weatherEnabled: boolean;
+  toggleWeather: () => void;
+  tempUnitFahrenheit: boolean;
+  toggleTempUnit: () => void;
+  cityName: string;
+  cityQuery: string;
+  setCityQuery: (query: string) => void;
+  citySearchResults: Array<{ name: string; country: string; latitude: number; longitude: number }>;
+  showCityDropdown: boolean;
+  setShowCityDropdown: (show: boolean) => void;
+  selectCity: (city: { name: string; country: string; latitude: number; longitude: number }) => void;
+  handleCityClear: () => void;
+  statusWidgets: WidgetConfig;
+  handleWidgetsChange: (config: WidgetConfig) => void;
+  hasBattery: boolean;
+  onOpenCalendarSync: () => void;
+}
+
+export function NotchTab({
+  statusBarHideTaskbar,
+  toggleStatusBarHideTaskbar,
+  helloEnabled,
+  toggleHelloEnabled,
+  customDeviceName,
+  defaultDeviceName,
+  handleCustomDeviceNameChange,
+  previewHello,
+  notchMode,
+  setNotchModeValue,
+  monitors,
+  notchMonitorMode,
+  setNotchMonitorModeValue,
+  notchMonitorId,
+  setNotchMonitorIdValue,
+  notchModeByMonitor,
+  setNotchModeForMonitor,
+  replaceNotchModes,
+  calendarEnabled,
+  toggleCalendar,
+  timerEnabled,
+  toggleTimerEnabled,
+  timerSoundEnabled,
+  toggleTimerSound,
+  notchTimerProgress,
+  toggleNotchTimerProgress,
+  stopwatchEnabled,
+  toggleStopwatchEnabled,
+  legacyMode,
+  dualClockEnabled,
+  toggleDualClock,
+  dualClockZone,
+  dualClockLabel,
+  selectDualClockZone,
+  musicModeEnabled,
+  toggleMusicMode,
+  musicCompactNotch,
+  toggleMusicCompactNotch,
+  mediaLayout,
+  toggleMediaLayout,
+  mediaAmbienceEnabled,
+  toggleAmbience,
+  mediaCompactGlowEnabled,
+  toggleCompactGlow,
+  artworkThemeEnabled,
+  toggleArtworkTheme,
+  agentApi,
+  toggleAgentApi,
+  notchScrollVolume,
+  toggleNotchScrollVolume,
+  shelfPersist,
+  toggleShelfPersist,
+  rememberMode,
+  toggleRememberMode,
+  panelControlCenter,
+  togglePanelControlCenter,
+  panelShelf,
+  togglePanelShelf,
+  panelOrder: _panelOrder,
+  reorderPanels: _reorderPanels,
+  resetPanelOrder: _resetPanelOrder,
+  topTabOrder,
+  reorderTopTabs,
+  resetTopTabOrder,
+  ccLayout,
+  changeCcLayout,
+  resetCcLayout,
+  weatherEnabled,
+  toggleWeather,
+  tempUnitFahrenheit,
+  toggleTempUnit,
+  cityName,
+  cityQuery,
+  setCityQuery,
+  citySearchResults,
+  showCityDropdown,
+  setShowCityDropdown,
+  selectCity,
+  handleCityClear,
+  statusWidgets,
+  handleWidgetsChange,
+  hasBattery,
+  onOpenCalendarSync,
+}: NotchTabProps) {
+  const t = useT();
+  const caldav = useCaldav();
+  const sources = (caldav.account ? 1 : 0) + caldav.links.length;
+  const perMonitor = usePerMonitor(notchMode, notchModeByMonitor, replaceNotchModes, monitors);
+  const multiMonitor = notchMonitorMode === "all" && monitors.length > 1;
+  const showPerMonitor = multiMonitor && perMonitor.enabled;
+  return (
+    <>
+      <SettingSection id="notch-display" title={t("notch.section.display")} defaultOpen>
+        <SettingRow icon={PanelTop} label={t("notch.statusBarHideTaskbar")} desc={t("notch.statusBarHideTaskbar.desc")}>
+          <label className="toggle-switch">
+            <input type="checkbox" checked={statusBarHideTaskbar} onChange={toggleStatusBarHideTaskbar} />
+            <span className="slider"></span>
+          </label>
+        </SettingRow>
+
+        {!showPerMonitor && (
+          <SettingRow icon={PanelTop} label={t("notch.behavior")} desc={t("notch.behavior.desc")}>
+            <Dropdown
+              value={notchMode}
+              onChange={setNotchModeValue}
+              options={[
+                { value: "fixed", label: t("common.fixed") },
+                { value: "smart", label: t("common.smart") },
+                { value: "peek", label: t("common.peek") },
+              ]}
+            />
+          </SettingRow>
+        )}
+
+        {notchMode !== "fixed" && <NotchEdgeDelay />}
+
+        <SettingRow icon={MonitorCheck} label={t("common.showOn")} desc={t("notch.showOn.desc")}>
+          <Dropdown
+            value={notchMonitorMode}
+            onChange={(v) => setNotchMonitorModeValue(v as MonitorMode)}
+            options={[
+              { value: "primary", label: t("common.monitors.primary") },
+              { value: "all", label: t("common.monitors.all") },
+              { value: "specific", label: t("common.monitors.specific") },
+            ]}
+          />
+        </SettingRow>
+
+        {notchMonitorMode === "specific" && (
+          <SettingRow icon={Monitor} label={t("common.monitor")} desc={t("notch.monitor.desc")}>
+            <Dropdown
+              value={notchMonitorId}
+              onChange={setNotchMonitorIdValue}
+              placeholder={monitors.length === 0 ? t("common.loading") : undefined}
+              options={monitors.map((m) => ({
+                value: m.id,
+                label: `${m.label}${m.is_primary ? ` (${t("common.primary")})` : ""}`,
+              }))}
+            />
+          </SettingRow>
+        )}
+
+        {multiMonitor && (
+          <SettingRow icon={Monitor} label={t("common.perMonitor")} desc={t("common.perMonitor.desc")}>
+            <label className="toggle-switch">
+              <input type="checkbox" checked={perMonitor.enabled} onChange={perMonitor.toggle} />
+              <span className="slider"></span>
+            </label>
+          </SettingRow>
+        )}
+
+        {showPerMonitor && monitors.map((m) => (
+          <SettingRow key={m.id} icon={Monitor} label={t("common.monitorBehavior", { name: m.label })} desc={m.is_primary ? t("common.primaryMonitor") : undefined}>
+            <Dropdown
+              value={notchModeByMonitor[m.id] || notchMode}
+              onChange={(v) => setNotchModeForMonitor(m.id, v)}
+              options={[
+                { value: "fixed", label: t("common.fixed") },
+                { value: "smart", label: t("common.smart") },
+                { value: "peek", label: t("common.peek") },
+              ]}
+            />
+          </SettingRow>
+        ))}
+
+      </SettingSection>
+
+      <SettingSection id="notch-hello" title="Hiệu ứng chào mừng (Hello)" defaultOpen>
+        <SettingRow
+          icon={Sparkles}
+          label="Bật hiệu ứng chào mừng Hello"
+          desc="Hiển thị nét chữ viết tay Hello khi khởi động, mở máy từ Sleep hoặc mở khóa màn hình"
+        >
+          <label className="toggle-switch">
+            <input type="checkbox" checked={helloEnabled} onChange={toggleHelloEnabled} />
+            <span className="slider"></span>
+          </label>
+        </SettingRow>
+
+        <SettingRow
+          icon={Type}
+          label="Biệt danh thiết bị"
+          desc="Lưu tùy chỉnh tên thiết bị; để trống để tự động dùng tên máy tính Windows"
+        >
+          <input
+            type="text"
+            className="hello-device-input"
+            value={customDeviceName}
+            placeholder={defaultDeviceName || "Windows PC"}
+            maxLength={48}
+            onChange={(e) => handleCustomDeviceNameChange(e.target.value)}
+          />
+        </SettingRow>
+
+        <SettingRow
+          icon={Play}
+          label="Kiểm tra hiệu ứng"
+          desc="Bấm để xem thử hiệu ứng Hello trực tiếp trên Notch hoặc Thanh trạng thái tách rời"
+          divider={false}
+        >
+          <button
+            type="button"
+            className="hello-preview-btn"
+            onClick={previewHello}
+          >
+            <Play size={12} fill="currentColor" />
+            Xem thử hiệu ứng
+          </button>
+        </SettingRow>
+      </SettingSection>
+
+      <SettingSection id="notch-calendar" title={t("notch.section.calendar")}>
+        <SettingRow icon={Calendar} label={t("notch.calendar")} desc={t("notch.calendar.desc")}>
+          <label className="toggle-switch">
+            <input type="checkbox" checked={calendarEnabled} onChange={toggleCalendar} />
+            <span className="slider"></span>
+          </label>
+        </SettingRow>
+
+        {calendarEnabled && (
+          <SettingRow
+            icon={CloudCog}
+            label={t("notch.calendarSync")}
+            desc={sources ? t(sources === 1 ? "notch.calendarSync.connectedOne" : "notch.calendarSync.connectedMany", { count: sources }) : t("notch.calendarSync.desc")}
+            action
+            onClick={onOpenCalendarSync}
+          >
+            <ChevronRight size={14} strokeWidth={1.5} />
+          </SettingRow>
+        )}
+
+        <SettingRow icon={Hourglass} label={t("notch.timer")} desc={t("notch.timer.desc")}>
+          <label className="toggle-switch">
+            <input type="checkbox" checked={timerEnabled} onChange={toggleTimerEnabled} />
+            <span className="slider"></span>
+          </label>
+        </SettingRow>
+
+        {timerEnabled && (
+          <SettingRow icon={BellRing} label={t("notch.timerSound")} desc={t("notch.timerSound.desc")}>
+            <label className="toggle-switch">
+              <input type="checkbox" checked={timerSoundEnabled} onChange={toggleTimerSound} />
+              <span className="slider"></span>
+            </label>
+          </SettingRow>
+        )}
+
+        {timerEnabled && (
+          <SettingRow icon={Timer} label={t("notch.timerProgress")} desc={t("notch.timerProgress.desc")}>
+            <label className="toggle-switch">
+              <input type="checkbox" checked={notchTimerProgress} onChange={toggleNotchTimerProgress} />
+              <span className="slider"></span>
+            </label>
+          </SettingRow>
+        )}
+
+        <SettingRow icon={Timer} label={t("notch.stopwatch")} desc={t("notch.stopwatch.desc")}>
+          <label className="toggle-switch">
+            <input type="checkbox" checked={stopwatchEnabled} onChange={toggleStopwatchEnabled} />
+            <span className="slider"></span>
+          </label>
+        </SettingRow>
+
+        {!legacyMode && (
+          <>
+            <SettingRow
+              icon={Globe}
+              label={t("notch.dualClock")}
+              desc={dualClockEnabled ? [dualClockLabel, zoneOffsetLabel(dualClockZone)].filter(Boolean).join(" · ") : t("notch.dualClock.desc")}
+            >
+              <label className="toggle-switch">
+                <input type="checkbox" checked={dualClockEnabled} onChange={toggleDualClock} />
+                <span className="slider"></span>
+              </label>
+            </SettingRow>
+
+            {dualClockEnabled && (
+              <>
+                <DualClockPicker onSelect={selectDualClockZone} />
+                <div className="setting-divider" />
+              </>
+            )}
+          </>
+        )}
+
+      </SettingSection>
+
+      <SettingSection id="notch-music" title={t("notch.section.music")}>
+        <SettingRow icon={Music} label={t("notch.musicMode")} desc={t("notch.musicMode.desc")}>
+          <label className="toggle-switch">
+            <input type="checkbox" checked={musicModeEnabled} onChange={toggleMusicMode} />
+            <span className="slider"></span>
+          </label>
+        </SettingRow>
+
+        {musicModeEnabled && (
+          <>
+            <SettingRow icon={Minimize2} label={t("notch.compactMode")} desc={t("notch.compactMode.desc")}>
+              <label className="toggle-switch">
+                <input type="checkbox" checked={musicCompactNotch} onChange={toggleMusicCompactNotch} />
+                <span className="slider"></span>
+              </label>
+            </SettingRow>
+
+            <SettingRow icon={LayoutList} label={t("notch.mediaLayout")} desc={t("notch.mediaLayout.desc")}>
+              <div className="unit-toggle-minimal wide">
+                <span className={mediaLayout === "classic" ? "active" : ""} onClick={() => toggleMediaLayout("classic")}>
+                  {t("notch.mediaLayout.classic")}
+                </span>
+                <span className={mediaLayout === "compact" ? "active" : ""} onClick={() => toggleMediaLayout("compact")}>
+                  {t("notch.mediaLayout.compact")}
+                </span>
+              </div>
+            </SettingRow>
+
+            <SettingRow icon={Palette} label={t("notch.artworkTheme")} desc={t("notch.artworkTheme.desc")}>
+              <label className="toggle-switch">
+                <input type="checkbox" checked={artworkThemeEnabled} onChange={toggleArtworkTheme} />
+                <span className="slider"></span>
+              </label>
+            </SettingRow>
+
+            <SettingRow icon={Sparkles} label={t("notch.ambientGlow")} desc={t("notch.ambientGlow.desc")}>
+              <label className="toggle-switch">
+                <input type="checkbox" checked={mediaAmbienceEnabled} onChange={toggleAmbience} />
+                <span className="slider"></span>
+              </label>
+            </SettingRow>
+
+            <SettingRow icon={Sparkle} label={t("notch.compactGlow")} desc={t("notch.compactGlow.desc")}>
+              <label className="toggle-switch">
+                <input type="checkbox" checked={mediaCompactGlowEnabled} onChange={toggleCompactGlow} />
+                <span className="slider"></span>
+              </label>
+            </SettingRow>
+          </>
+        )}
+      </SettingSection>
+
+      <SettingSection id="notch-panels" title={t("notch.section.panels")}>
+        <SettingRow icon={SlidersHorizontal} label={t("notch.panelControlCenter")} desc={t("notch.panelControlCenter.desc")}>
+              <label className="toggle-switch">
+                <input type="checkbox" checked={panelControlCenter} onChange={togglePanelControlCenter} />
+                <span className="slider"></span>
+              </label>
+            </SettingRow>
+
+        <SettingRow icon={Inbox} label={t("notch.panelShelf")} desc={t("notch.panelShelf.desc")}>
+              <label className="toggle-switch">
+                <input type="checkbox" checked={panelShelf} onChange={togglePanelShelf} />
+                <span className="slider"></span>
+              </label>
+            </SettingRow>
+
+        <SettingRow icon={History} label={t("notch.rememberMode")} desc={t("notch.rememberMode.desc")}>
+              <label className="toggle-switch">
+                <input type="checkbox" checked={rememberMode} onChange={toggleRememberMode} />
+                <span className="slider"></span>
+              </label>
+            </SettingRow>
+
+        <SettingRow icon={ListOrdered} label={t("notch.panelOrder")} desc={t("notch.panelOrder.desc")} divider={false} stacked>
+          <OrderList
+            ids={topTabOrder}
+            label={(id) => t(`topTab.${id}`)}
+            icon={(id) => {
+              const Icon = PANEL_ICONS[id] ?? Circle;
+              return <Icon size={14} strokeWidth={2} />;
+            }}
+            onReorder={(order) => reorderTopTabs(order as TopTabId[])}
+            onReset={
+              topTabOrder.some((id, idx) => DEFAULT_TAB_ORDER[idx] !== id)
+                ? resetTopTabOrder
+                : undefined
+            }
+            resetLabel={t("notch.panelOrder.reset")}
+          />
+        </SettingRow>
+      </SettingSection>
+
+      <SettingSection id="notch-cc" title={t("notch.section.cc")}>
+        <ControlCenterConfig
+          value={ccLayout}
+          onChange={changeCcLayout}
+          onReset={resetCcLayout}
+          customized={Boolean(ccLayout.tiles || ccLayout.buttons || ccLayout.sliders)}
+        />
+      </SettingSection>
+
+      <SettingSection id="notch-agents" title={t("notch.section.agents")}>
+        <SettingRow icon={Bot} label={t("notch.agentApi")} desc={t("notch.agentApi.desc")} divider={false}>
+          <label className="toggle-switch">
+            <input type="checkbox" checked={agentApi} onChange={toggleAgentApi} />
+            <span className="slider"></span>
+          </label>
+        </SettingRow>
+        <AgentSounds />
+      </SettingSection>
+
+      <SettingSection id="notch-controls" title={t("notch.section.controls")}>
+        <SettingRow icon={Volume2} label={t("notch.scrollVolume")} desc={t("notch.scrollVolume.desc")}>
+              <label className="toggle-switch">
+                <input type="checkbox" checked={notchScrollVolume} onChange={toggleNotchScrollVolume} />
+                <span className="slider"></span>
+              </label>
+            </SettingRow>
+
+        <SettingRow icon={Pin} label={t("notch.shelfPersist")} desc={t("notch.shelfPersist.desc")} divider={false}>
+              <label className="toggle-switch">
+                <input type="checkbox" checked={shelfPersist} onChange={toggleShelfPersist} />
+                <span className="slider"></span>
+              </label>
+            </SettingRow>
+      </SettingSection>
+
+      <SettingSection id="notch-weather" title={t("notch.weather.group")}>
+        <SettingRow icon={CloudSun} label={t("notch.weather")} desc={cityName || t("notch.weather.auto")}>
+          <div className="weather-controls">
+            <div className="unit-toggle-minimal" onClick={toggleTempUnit}>
+              <span className={!tempUnitFahrenheit ? "active" : ""}>C</span>
+              <span className={tempUnitFahrenheit ? "active" : ""}>F</span>
+            </div>
+            <label className="toggle-switch">
+              <input type="checkbox" checked={weatherEnabled} onChange={toggleWeather} />
+              <span className="slider"></span>
+            </label>
+          </div>
+        </SettingRow>
+
+        {weatherEnabled && (
+          <div className="manual-city-input">
+            <div className="city-input-row">
+              <input
+                type="text"
+                placeholder={t("notch.weather.search")}
+                value={cityQuery}
+                onChange={(e) => setCityQuery(e.target.value)}
+                onFocus={() => citySearchResults.length > 0 && setShowCityDropdown(true)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && citySearchResults.length > 0) {
+                    e.preventDefault();
+                    selectCity(citySearchResults[0]);
+                  }
+                  if (e.key === "Escape") {
+                    setShowCityDropdown(false);
+                  }
+                }}
+                onBlur={() => setTimeout(() => {
+                  setShowCityDropdown(false);
+                  if (cityQuery !== cityName && citySearchResults.length > 0) selectCity(citySearchResults[0]);
+                }, 150)}
+              />
+              {(cityName || cityQuery) && (
+                <button
+                  className="city-clear-btn"
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    handleCityClear();
+                  }}
+                  title={t("notch.weather.clear")}
+                >
+                  <X size={10} strokeWidth={2.5} />
+                </button>
+              )}
+            </div>
+            {showCityDropdown && citySearchResults.length > 0 && (
+              <div className="city-dropdown">
+                {citySearchResults.map((city) => (
+                  <button
+                    key={`${city.name}-${city.latitude}`}
+                    className="city-dropdown-item"
+                    onMouseDown={(e) => {
+                      e.preventDefault();
+                      selectCity(city);
+                    }}
+                  >
+                    <span className="city-dropdown-name">{city.name}</span>
+                    <span className="city-dropdown-country">{city.country}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+      </SettingSection>
+
+      <SettingSection id="notch-hotkey" title={t("notch.hotkey.group")}>
+        <NotchHotkey />
+      </SettingSection>
+
+      <SettingSection id="notch-widgets" title={t("notch.widgets.group")}>
+        <StatusWidgetConfig value={statusWidgets} onChange={handleWidgetsChange} hasBattery={hasBattery} />
+        <NetWidgetMode />
+      </SettingSection>
+    </>
+  );
+}
